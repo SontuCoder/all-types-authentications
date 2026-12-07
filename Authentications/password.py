@@ -2,8 +2,11 @@ import bcrypt
 from fastapi import Response, Request, HTTPException, status
 from dotenv import load_dotenv
 import os
+from jose import JWTError
 import jwt
 from datetime import datetime, timezone, timedelta
+import hashlib
+import secrets
 
 load_dotenv()
 
@@ -18,7 +21,11 @@ def hash_pass(password: str) -> str:
     hashed = bcrypt.hashpw(pass_bytes, salt)
     return hashed.decode("utf-8")
 
-def create_
+def generate_secure_token()-> str:
+    return secrets.token_urlsafe(64)
+
+def hash_token(token: str)-> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 def verify_pass(plain_pass:str, hashed_pass:str)->bool:
     return bcrypt.checkpw(plain_pass.encode("utf-8"), hashed_pass.encode("utf-8"))
@@ -60,4 +67,19 @@ def create_jwt(user_id: int)->str:
     )
 
     return token
+
+def decode_access_token(access_token: str)-> dict:
+    payload = jwt.decode(access_token, 
+        jwt_secrate, 
+        algorithms=[jwt_algo])
+    if payload.get("type") != "access":
+        raise JWTError("Invalid token type")
+
+    required_claims = ["sub", "exp"]
+
+    if not all(payload.get(claim) for claim in required_claims):
+        raise JWTError("Missing required token claims")
+
+    return payload
+
 
