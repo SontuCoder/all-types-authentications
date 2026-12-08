@@ -12,7 +12,7 @@ class User(SQLModel, table=True):
 class Session_Record(SQLModel, table=True):
     session_id: str = Field(nullable=False, primary_key=True)
     user_id: int = Field(nullable=False, foreign_key="user.id", index=True)
-    created_at: datetime = Field(default=lambda: datetime.now(timezone.utc), nullable=False)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False)
     last_activity_at: datetime = Field(default=lambda: datetime.now(timezone.utc), nullable=False)
     expires_at: datetime = Field(nullable=False)
     is_active: bool = Field(default=True, nullable=False)
@@ -67,9 +67,9 @@ class User_JWT_Response(SQLModel):
 class User_Refresh_token_Record(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     refresh_token_hash: str = Field(default=None, nullable=False, index=True)
-    user_id: UUID = Field(default=None, nullable=False, index=True, foreign_key="User.id")
-    revoked_at: datetime = Field(default=None, nullable=True)
-    created_at: datetime = Field(default=lambda: datetime.now(timezone.utc), nullable=False)
+    user_id: int = Field(nullable=False, index=True, foreign_key="user.id")
+    revoked_at: datetime | None = Field(default=None, nullable=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False)
     expires_at: datetime = Field(nullable=False)
 
 

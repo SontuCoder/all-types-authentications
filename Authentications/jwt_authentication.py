@@ -9,10 +9,13 @@ from .password import (hash_pass, verify_pass, create_jwt,
 from datetime import datetime, timezone, timedelta
 import os
 from uuid import UUID
+import traceback
+import jwt
 
 route = APIRouter(prefix="/jwt-auth", tags=["JWT Auth"])
 REFRESH_TOKEN_EXPIRE_DAYS=int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS"))
 bearer_scheme = HTTPBearer(auto_error=False)
+isProd = bool(os.getenv("IsProduction"))
 
 
 @route.post("", response_model=User_JWT_Response, status_code=status.HTTP_201_CREATED)
@@ -56,6 +59,7 @@ def get_register(user:User_Create, response: Response, session: Session=Depends(
         raise
     except Exception:
         session.rollback()
+        traceback.print_exc()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to create new user."
@@ -71,7 +75,7 @@ def get_me(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme), s
                 headers={"WWW-Authenticate": "Bearer"}
             )
         payload = decode_access_token(credentials.credentials)
-        user_id = UUID(payload["sub"])
+        user_id = int(payload["sub"])
         user = session.get(User, user_id)
         if user is None:
             raise HTTPException(
@@ -81,7 +85,20 @@ def get_me(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme), s
         return User_Response(id=user.id, username=user.username)
     except HTTPException:
         raise
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Access token has expired.",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid access token.",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
     except Exception:
+        traceback.print_exc()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to get user."
@@ -122,7 +139,7 @@ def get_loged_in(user: User_Create, response:Response, session: Session=Depends(
         )
         session.add(new_refresh_token)
         session.commit()
-        set_cookie_helper("refresh_token", refresh_token, response, int(timedelta(refresh_token_expire-now).total_seconds()))
+        set_cookie_helper("refresh_token", refresh_token, response, int((refresh_token_expire-now).total_seconds()))
         return User_JWT_Response(
             access_token=access_token,
             user=User_Response(
@@ -135,6 +152,7 @@ def get_loged_in(user: User_Create, response:Response, session: Session=Depends(
         raise
     except Exception:
         session.rollback()
+        traceback.print_exc()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to login user."
@@ -182,7 +200,7 @@ def refresh_token(request: Request, response:Response, credentials: HTTPAuthoriz
 
         session.add(new_token_record)
         session.commit()
-        set_cookie_helper("refresh_token", new_refresh_token, response, int(timedelta(refresh_token_expire-now).total_seconds()))
+        set_cookie_helper("refresh_token", new_refresh_token, response, int((refresh_token_expire-now).total_seconds()))
         return User_JWT_Response(
             access_token=new_access_token,
             user=User_Response(
@@ -200,3 +218,40 @@ def refresh_token(request: Request, response:Response, credentials: HTTPAuthoriz
             detail="Failed to refresh token."
         )
 
+@route.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    request: Request,
+    response: Response,
+    session: Session = Depends(get_db)
+):
+    try:
+        refresh_token = get_cookie_helper("refresh_token", request)
+        token_hash = hash_token(refresh_token)
+
+        existing_token = session.exec(
+            select(User_Refresh_token_Record).where(
+                User_Refresh_token_Record.refresh_token_hash == token_hash
+            )
+        ).first()
+
+        if existing_token and existing_token.revoked_at is None:
+            existing_token.revoked_at = datetime.now(timezone.utc)
+            session.add(existing_token)
+            session.commit()
+
+        response.delete_cookie(
+            key="refresh_token",
+            path="/",
+            httponly=True,
+            secure=isProd,
+            samesite="none" if isProd else "lax"
+        )
+
+    except HTTPException:
+        raise
+    except Exception:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Logout failed."
+        )

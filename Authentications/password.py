@@ -72,8 +72,6 @@ def decode_access_token(access_token: str)-> dict:
     payload = jwt.decode(access_token, 
         jwt_secrate, 
         algorithms=[jwt_algo])
-    if payload.get("type") != "access":
-        raise JWTError("Invalid token type")
 
     required_claims = ["sub", "exp"]
 
