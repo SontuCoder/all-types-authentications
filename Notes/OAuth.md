@@ -53,7 +53,7 @@ OAuth 2.0 defines four main roles.
 
 ## **2.4 How OAuth 2.0 Works**
 
-[Everything you need to know about Social Logins with Webflow | Memberstack](https://images.openai.com/static-rsc-4/GNgatPPLs9SNdehRIvE5wJm6YQaX5_kGhzNdpR6uO1XlZYNtAj1A_IKveNGSJLIV2zeCwsEG-vbSt_5ZQaC85lvl8Z6dFMw5QiuWDcyyPU6iGbfIMP-5rKlN7NrfrxMG68Itd7A3_27BgVd8loHNinAdMLBWnZrxodN41VVFYoE?purpose=inline)
+[Everything you need to know about Social Logins with Webflow | Memberstack](https://images.openai.com/static-rsc-4/GNgatPPLs9SNdehRIvE5wJm6YQaX5_kGhzNdpR6uO1XlZYNtAj1A_IKveNGSJLIV2zeCwsEG-vbSt_5ZQaC85lvl8Z6dFMw5QiuWDcyyPU6iGbfIMP-5rKlN7NrfrxMG68Itd7A3_27BgVd8loHNinAdMLBWnZrxodN41VVFYoE)
 
 
 The Authorization Code Flow involves these steps:
