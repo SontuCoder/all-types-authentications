@@ -4,6 +4,7 @@ import re
 from datetime import datetime, timezone
 from uuid import UUID
 
+
 class User(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     username: str = Field(nullable=False, unique=True, index=True)
@@ -72,6 +73,25 @@ class User_Refresh_token_Record(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False)
     expires_at: datetime = Field(nullable=False)
 
+
+class OAuth_User_Details(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    github_id: int = Field(nullable=False, unique=True, index=True)
+    user_name: str = Field(nullable=False)
+    avatar_url: str | None = Field(nullable=True, default=None)
+    access_token_encripted: str = Field(nullable=False)
+    access_token_expires_at: datetime | None = Field(default=None)
+    scopes: str = Field(nullable=False)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False)
+    last_login_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False)
+
+class Github_Repo_Details(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    github_repo_id: int = Field(nullable=False, unique=True, index=True)
+    repo_name: str = Field(nullable=False, index=True)
+    is_private: bool = Field(nullable=False)
+    html_url: str = Field(nullable=False, unique=True, index=True)
+    selected_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), nullable=False)
 
 
 

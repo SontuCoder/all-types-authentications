@@ -7,6 +7,9 @@ import jwt
 from datetime import datetime, timezone, timedelta
 import hashlib
 import secrets
+import base64
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
 
 load_dotenv()
 
@@ -14,6 +17,7 @@ isProd = bool(os.getenv("IsProduction"))
 jwt_secrate = os.getenv("JWT_SECRET_KEY")
 jwt_algo = os.getenv("JWT_ALGORITHM")
 jwt_token_time = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES"))
+KEY = base64.urlsafe_b64decode(os.getenv("TOKEN_KEY", ""))
 
 def hash_pass(password: str) -> str:
     pass_bytes = password.encode("utf-8")
@@ -79,5 +83,17 @@ def decode_access_token(access_token: str)-> dict:
         raise JWTError("Missing required token claims")
 
     return payload
+
+aesgcm = AESGCM(KEY)
+
+def encrypt(text: str) -> str:
+    nonce = os.urandom(12)
+    data = aesgcm.encrypt(nonce, text.encode(), None)
+    return base64.b64encode(nonce + data).decode()
+
+
+def decrypt(payload: str) -> str:
+    raw = base64.b64decode(payload)
+    return aesgcm.decrypt(raw[:12], raw[12:], None).decode()
 
 

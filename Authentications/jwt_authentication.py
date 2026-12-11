@@ -8,7 +8,6 @@ from .password import (hash_pass, verify_pass, create_jwt,
                     set_cookie_helper, decode_access_token, get_cookie_helper)
 from datetime import datetime, timezone, timedelta
 import os
-from uuid import UUID
 import traceback
 import jwt
 
